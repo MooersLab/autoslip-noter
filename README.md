@@ -233,6 +233,33 @@ make test STRAIGHT_BUILD_DIR=~/.emacs.d/straight/build \
           AUTOSLIP_ROAM_DIR=../autoslip-roam
 ```
 
+### Choosing the Emacs version
+
+Run the tests with the version of Emacs that compiled your installed
+packages, or a newer one. An older Emacs can fail to load `.elc` files that
+a newer Emacs compiled. The tests then stop before they start, with an error
+such as `Invalid (or missing) doc string`.
+
+There are three ways to set the Emacs that the Makefile uses:
+
+1. Name it for a single run. This overrides the other two settings.
+
+   ```bash
+   make test EMACS=/Applications/Emacs-plus32.app/Contents/MacOS/Emacs
+   ```
+
+2. Set it for every run by exporting `EMACS` in your shell startup file, such
+   as `~/.zshrc`. A shell alias for `emacs` does not work, because `make` does
+   not read aliases.
+
+   ```bash
+   export EMACS=/Applications/Emacs-plus32.app/Contents/MacOS/Emacs
+   ```
+
+3. Rely on the default, or edit the `EMACS ?=` line in the Makefile. The
+   default is `/Applications/Emacs-plus32.app` when it is installed, and
+   the `emacs` on your `PATH` otherwise.
+
 ## Troubleshooting
 
 | Symptom | Likely cause | Remedy |
