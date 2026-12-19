@@ -1,0 +1,22 @@
+// What happens when M-x org-noter is run in a document buffer while
+// autoslip-noter-mode is on.  Colors are from the Okabe-Ito palette.
+digraph autoslip_noter {
+  rankdir=TB; nodesep=0.45; ranksep=0.38; bgcolor="white";
+  node [shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#444444",
+        fontname="Helvetica", fontsize=13, margin="0.18,0.10", penwidth=1.3];
+  edge [fontname="Helvetica", fontsize=12, color="#444444"];
+
+  start  [label="M-x org-noter\nin a PDF buffer", fillcolor="#CCE3F0", color="#0072B2"];
+  find   [label="Does a note already\nannotate this PDF?", shape=diamond, margin="0.02,0.02"];
+  parent [label="Choose the parent note\n1.2 Phasing methods", fillcolor="#FBEBCC", color="#E69F00"];
+  addr   [label="Accept or change the address\n1.2a", fillcolor="#FBEBCC", color="#E69F00"];
+  title  [label="Accept or change the title\nDoe2026Phasing", fillcolor="#FBEBCC", color="#E69F00"];
+  create [label="autoslip-roam creates the child note\nand links it to its parent"];
+  prop   [label="NOTER_DOCUMENT is set to the PDF\nin the property drawer of the note"];
+  session[label="org-noter session\nin the folgezettel note", fillcolor="#CCEBE1", color="#009E73"];
+
+  start -> find;
+  find -> parent [label="  no"];
+  parent -> addr -> title -> create -> prop -> session;
+  find -> session [label="   yes, no prompts"];
+}

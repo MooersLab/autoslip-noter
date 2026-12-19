@@ -1,5 +1,6 @@
 ![Version](https://img.shields.io/static/v1?label=autoslip-noter&message=0.1.0&color=brightcolor)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![Images: CC BY 4.0](https://img.shields.io/badge/Images-CC%20BY%204.0-lightgrey.svg)](images/LICENSE)
 [![Emacs](https://img.shields.io/badge/Emacs-27.1+-purple.svg)](https://www.gnu.org/software/emacs/)
 [![org-roam](https://img.shields.io/badge/org--roam-2.0+-green.svg)](https://www.orgroam.com/)
 [![org-noter](https://img.shields.io/badge/org--noter-1.5+-green.svg)](https://github.com/org-noter/org-noter)
@@ -14,6 +15,8 @@ that note under a parent of your choice, and uses it as the org-noter
 notes file. The package is for readers who take notes on PDF files
 inside Emacs and want those notes to land in the right place in their
 zettelkasten without manual linking.
+
+![Running M-x org-noter in a PDF buffer, choosing the parent note 1.2, accepting the address 1.2a and the title, and taking a page note in the new note](images/demo.gif)
 
 ## Table of contents
 
@@ -144,12 +147,19 @@ The first time that you annotate a document, you answer three prompts:
 
 1. **Parent note.** Choose the note under which the new note belongs.
    Only notes with a folgezettel address are listed.
+
+   ![The prompt for the parent note, with four addressed notes listed below it](images/parent-prompt.png)
+
 2. **Address.** Accept the suggested child address, for example `1.2c`,
    or type another valid one.
 3. **Title.** Accept the file name of the document or type a title.
 
 The bridge creates the note, links it to its parent, records the
-document in the note, and starts the session. The next time that you
+document in the note, and starts the session.
+
+![An org-noter session with the PDF on the left and the note 1.2a on the right](images/session.png)
+
+The next time that you
 run `M-x org-noter` on the same document, the session opens in the same
 note without any prompt.
 
@@ -192,6 +202,8 @@ With `autoslip-noter-mode` enabled, the function
 `autoslip-noter-create-session` is placed at the front of
 `org-noter-create-session-from-document-hook`. When you run
 `M-x org-noter` in a document buffer, the function does the following.
+
+![Flowchart of M-x org-noter: an existing note opens at once, and otherwise three prompts lead to a new linked note](images/workflow.png)
 
 1. It searches the org-roam database for a note whose `NOTER_DOCUMENT`
    property points to the document. A note with a folgezettel address
@@ -283,6 +295,10 @@ If you use autoslip-noter in your work, please see
 ## License
 
 This project is licensed under the GNU General Public License v3.0 — see the [LICENSE](LICENSE) file for details.
+
+The images in `images/` are licensed separately under the Creative Commons
+Attribution 4.0 International License (CC BY 4.0). See
+[images/LICENSE](images/LICENSE).
 
 ## Acknowledgments
 
