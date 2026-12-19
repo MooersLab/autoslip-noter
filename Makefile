@@ -6,7 +6,9 @@
 # ==============================================================================
 
 # Emacs executable
-EMACS ?= emacs
+# Prefer Emacs 32, because the straight.el packages were compiled with it and
+# an older Emacs cannot load them.  Fall back to the emacs on the PATH.
+EMACS ?= $(firstword $(wildcard /Applications/Emacs-plus32.app/Contents/MacOS/Emacs) emacs)
 
 # Package files
 PACKAGE = autoslip-noter.el
