@@ -313,6 +313,10 @@ Attribution 4.0 International License (CC BY 4.0). See
 
 | Version | Changes                                                      | Date              |
 |:---------|:--------------------------------------------------------------|:-------------------|
+| 0.1.0   | Added a demo GIF, two screenshots, a workflow diagram, and a CC BY 4.0 license for the images. | 2026 December 19 |
+| 0.1.0   | Added a section on choosing the Emacs version for the tests to the README. | 2026 December 19 |
+| 0.1.0   | The Makefile uses Emacs 32 when it is installed in `/Applications`, and the `emacs` on the `PATH` otherwise. | 2026 December 19 |
+| 0.1.0   | Refactored `autoslip-noter.el` so that it is easier to read and maintain. Its behavior is unchanged. | 2026 December 19 |
 | 0.1.0   | Initiate project. Added badges, funding, and this update table. | 2026 November 25 |
 
 ## Sources of funding
