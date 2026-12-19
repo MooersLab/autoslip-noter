@@ -57,14 +57,16 @@
 
 ;;; Code:
 
-(require 'cl-lib)
 (require 'org)
 (require 'org-roam)
+(require 'seq)
 (require 'autoslip-roam)
 
 (defvar org-noter-create-session-from-document-hook)
 (defvar org-noter-property-doc-file)
 (declare-function org-noter "org-noter")
+
+;;; Options
 
 (defgroup autoslip-noter nil
   "Bridge between autoslip-roam and org-noter."
@@ -113,6 +115,8 @@ When nil, the first suggested address is used without a prompt."
   :type 'boolean
   :group 'autoslip-noter)
 
+;;; Document property
+
 (defun autoslip-noter--doc-property ()
   "Return the name of the org-noter document property."
   (if (boundp 'org-noter-property-doc-file)
@@ -124,30 +128,36 @@ When nil, the first suggested address is used without a prompt."
   (and (stringp a) (stringp b)
        (string= (expand-file-name a) (expand-file-name b))))
 
-(defun autoslip-noter--nodes-for-document (doc-path)
-  "Return (FILE . TITLE) pairs for the notes that annotate DOC-PATH.
-The org-roam database is searched for nodes whose document property
-matches DOC-PATH.  Notes with a folgezettel address are listed first."
+;;; Finding the note of a document
+
+(defun autoslip-noter--rows-for-document (doc-path)
+  "Return (FILE TITLE PROPERTIES) rows for the notes that annotate DOC-PATH.
+These are the nodes in the org-roam database whose document property
+names DOC-PATH."
   (let* ((prop (autoslip-noter--doc-property))
-         (rows (org-roam-db-query
-                [:select [file title properties] :from nodes
-                 :where (like properties $r1)]
-                (concat "%" prop "%")))
-         with-fz without-fz)
-    (dolist (row rows)
-      (let ((file (nth 0 row))
-            (title (nth 1 row))
-            (value (cdr (assoc prop (nth 2 row)))))
-        (when (autoslip-noter--same-file-p value doc-path)
-          (if (autoslip-roam--extract-from-title title)
-              (push (cons file title) with-fz)
-            (push (cons file title) without-fz)))))
-    (append (nreverse with-fz) (nreverse without-fz))))
+         ;; The query only narrows the search to nodes that mention the
+         ;; property.  The paths are compared below, after expansion.
+         (candidates (org-roam-db-query
+                      [:select [file title properties] :from nodes
+                       :where (like properties $r1)]
+                      (concat "%" prop "%"))))
+    (seq-filter (pcase-lambda (`(,_file ,_title ,properties))
+                  (autoslip-noter--same-file-p
+                   (cdr (assoc prop properties)) doc-path))
+                candidates)))
 
 ;;;###autoload
 (defun autoslip-noter-find-notes-file (doc-path)
-  "Return the file of the note that annotates DOC-PATH, or nil."
-  (car (car (autoslip-noter--nodes-for-document doc-path))))
+  "Return the file of the note that annotates DOC-PATH, or nil.
+When several notes do, prefer one with a folgezettel address."
+  (let* ((rows (autoslip-noter--rows-for-document doc-path))
+         (row (or (seq-find (pcase-lambda (`(,_file ,title ,_properties))
+                              (autoslip-roam--extract-from-title title))
+                            rows)
+                  (car rows))))
+    (car row)))
+
+;;; Creating the note of a document
 
 (defun autoslip-noter--folgezettel-node-p (node)
   "Return non-nil when NODE has a folgezettel address in its title."
@@ -175,6 +185,22 @@ matches DOC-PATH.  Notes with a folgezettel address are listed first."
          suggestions nil nil nil nil (car suggestions))
       (car suggestions))))
 
+(defun autoslip-noter--capture-child (parent title address)
+  "Capture a child note of the node PARENT and return its node.
+TITLE and ADDRESS are those of the new note.  Report a capture template
+that fails as a `user-error' that names the template."
+  (let ((templates (autoslip-noter--templates)))
+    (condition-case err
+        (autoslip-roam-create-child parent title address t templates)
+      ;; A `user-error' is also an `error'.  Pass it on unchanged, so that
+      ;; the next handler does not blame the template for it.
+      (user-error (signal (car err) (cdr err)))
+      (error
+       (user-error "The capture template \"%s\" failed (%s).  %s"
+                   (car (car templates))
+                   (error-message-string err)
+                   "Check `autoslip-noter-capture-template'")))))
+
 (defun autoslip-noter--create-note (doc-path)
   "Create a folgezettel note for DOC-PATH and return its file.
 Ask for the parent note, the child address, and the title."
@@ -185,24 +211,14 @@ Ask for the parent note, the child address, and the title."
          (parent-fz (autoslip-roam--extract-from-title
                      (org-roam-node-title parent)))
          (address (autoslip-noter--read-address parent-fz))
-         (default-title (funcall autoslip-noter-default-title-function
-                                 doc-path))
-         (title (read-string (format "Title for %s: " address)
-                             default-title))
-         (templates (autoslip-noter--templates))
-         (node (condition-case err
-                   (autoslip-roam-create-child parent title address t
-                                               templates)
-                 (user-error (signal (car err) (cdr err)))
-                 (error
-                  (user-error
-                   "The capture template \"%s\" failed (%s).  %s"
-                   (car (car templates)) (error-message-string err)
-                   "Check `autoslip-noter-capture-template'"))))
-         (file (and node (org-roam-node-file node))))
-    (unless file
-      (user-error "The note %s was not found after the capture" address))
-    file))
+         (title (read-string
+                 (format "Title for %s: " address)
+                 (funcall autoslip-noter-default-title-function doc-path)))
+         (node (autoslip-noter--capture-child parent title address)))
+    (or (and node (org-roam-node-file node))
+        (user-error "The note %s was not found after the capture" address))))
+
+;;; Starting the session
 
 (defun autoslip-noter--set-document (file doc-path)
   "Record DOC-PATH as the org-noter document of the note in FILE.
